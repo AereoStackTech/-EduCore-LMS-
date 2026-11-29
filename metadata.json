@@ -1,0 +1,6 @@
+{
+  "name": "LuminaLearn LMS",
+  "description": "Independent Full-Stack EdTech SaaS & Interactive Learning Platform Concept by AereoStack — Bilingual (AR/EN) Course Marketplace, Distraction-Free Lesson Player, PDF Certificates, and Drag-and-Drop Instructor Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+}
+
+model User {
+  id             String         @id @default(cuid())
+  name           String
+  email          String         @unique
+  passwordHash   String?
+  image          String?
+  role           Role           @default(STUDENT)
+  bio            String?
+  interests      String[]       @default([])
+  payoutAccount  String?
+  onboarded      Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  courses        Course[]       @relation("InstructorCourses")
+  purchases      Purchase[]
+  progress       UserProgress[]
+  certificates   Certificate[]
+
+  @@index([role])
+}
+
+model Course {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  titleAr        String
+  titleEn        String
+  subtitleAr     String
+  subtitleEn     String
+  descriptionAr  String         @db.Text
+  descriptionEn  String         @db.Text
+  categoryAr     String
+  categoryEn     String
+  level          String         @default("INTERMEDIATE")
+  imageUrl       String
+  previewVideoUrl String?
+  price          Float          @default(0)
+  isPublished    Boolean        @default(false)
+  featured       Boolean        @default(false)
+  instructorId   String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  instructor     User           @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
+  chapters       Chapter[]
+  attachments    Attachment[]
+  purchases      Purchase[]
+  certificates   Certificate[]
+
+  @@index([instructorId])
+  @@index([isPublished])
+}
+
+model Chapter {
+  id             String         @id @default(cuid())
+  titleAr        String
+  titleEn        String
+  descriptionAr  String?        @db.Text
+  descriptionEn  String?        @db.Text
+  position       Int
+  isPublished    Boolean        @default(true)
+  isFree         Boolean        @default(false)
+  courseId       String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  course         Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons        Lesson[]
+
+  @@index([courseId, position])
+}
+
+model Lesson {
+  id             String         @id @default(cuid())
+  titleAr        String
+  titleEn        String
+  summaryAr      String         @db.Text
+  summaryEn      String         @db.Text
+  videoUrl       String?
+  durationMin    Int            @default(12)
+  position       Int
+  isFree         Boolean        @default(false)
+  isPublished    Boolean        @default(true)
+  chapterId      String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  chapter        Chapter        @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  attachments    Attachment[]
+  userProgress   UserProgress[]
+
+  @@index([chapterId, position])
+}
+
+model Attachment {
+  id             String         @id @default(cuid())
+  nameAr         String
+  nameEn         String
+  url            String
+  fileSize       String
+  fileType       String
+  courseId       String?
+  lessonId       String?
+  createdAt      DateTime       @default(now())
+
+  course         Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson         Lesson?        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+  @@index([lessonId])
+}
+
+model UserProgress {
+  id             String         @id @default(cuid())
+  userId         String
+  lessonId       String
+  isCompleted    Boolean        @default(false)
+  completedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson         Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
+}
+
+model Purchase {
+  id              String        @id @default(cuid())
+  userId          String
+  courseId        String
+  amount          Float
+  currency        String        @default("USD")
+  stripeSessionId String?       @unique
+  status          String        @default("COMPLETED")
+  createdAt       DateTime      @default(now())
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course          Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+}
+
+model Certificate {
+  id               String       @id @default(cuid())
+  verificationCode String       @unique
+  userId           String
+  courseId         String
+  recipientName    String
+  issuedAt         DateTime     @default(now())
+
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course           Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([verificationCode])
+}
